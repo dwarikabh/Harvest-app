@@ -28,10 +28,16 @@
     .primary { background: #2e7d32; color: white; font-size: 18px; font-weight: bold; padding: 14px 20px; }
     .danger { background: #e53935; color: white; }
     .secondary { background: #1976d2; color: white; }
-    .entry-buttons { margin-left: 10px; }
 
+    .entry-buttons { margin-left: 10px; }
     ul { padding-left: 0; list-style: none; }
     li { margin: 8px 0; padding: 8px; background: #f2f2f2; border-radius: 5px; }
+
+    /* Table view */
+    #tableView { margin-top: 20px; display: none; overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #999; padding: 8px; text-align: left; }
+    th { background: #2e7d32; color: white; }
   </style>
 </head>
 <body>
@@ -45,11 +51,16 @@
 
   <button class="primary" onclick="addOrUpdateEntry()">➕ Add Plot Data</button>
   <button class="secondary" onclick="exportExcel()">⬇️ Export to Excel</button>
-  <button class="secondary" onclick="sendEmail()">📧 Send via Email</button>
+  <button class="secondary" onclick="toggleTableView()">📊 View Table</button>
   <button class="danger" onclick="clearData()">🗑️ Clear All Data</button>
 
   <h3>Entries:</h3>
   <ul id="entryList"></ul>
+
+  <div id="tableView">
+    <h3>Data Table</h3>
+    <table id="dataTable"></table>
+  </div>
 
 <script>
   let data = JSON.parse(localStorage.getItem("harvestData")) || [];
@@ -80,6 +91,7 @@
     saveData();
     clearInputs();
     renderList();
+    renderTable();
   }
 
   function renderList() {
@@ -124,6 +136,7 @@
       data.splice(index, 1);
       saveData();
       renderList();
+      renderTable();
     }
   }
 
@@ -140,18 +153,29 @@
     saveAs(blob, filename);
   }
 
-  function sendEmail() {
+  function toggleTableView() {
+    const div = document.getElementById("tableView");
+    div.style.display = div.style.display === "none" ? "block" : "none";
+    renderTable();
+  }
+
+  function renderTable() {
+    const table = document.getElementById("dataTable");
     if (data.length === 0) {
-      alert("No data to send");
+      table.innerHTML = "<tr><td>No data available</td></tr>";
       return;
     }
-    // Step 1: Export Excel file
-    exportExcel();
-
-    // Step 2: Open email draft (user manually attaches file)
-    const subject = encodeURIComponent("Harvest Data Export");
-    const body = encodeURIComponent("The Excel file 'harvest_data.xlsx' has been saved. Please attach it to this email.");
-    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    let html = "<tr><th>Project</th><th>Field</th><th>Plot</th><th>Ears</th><th>Notes</th></tr>";
+    data.forEach(item => {
+      html += `<tr>
+        <td>${item.project}</td>
+        <td>${item.field}</td>
+        <td>${item.plot}</td>
+        <td>${item.ears}</td>
+        <td>${item.notes || '-'}</td>
+      </tr>`;
+    });
+    table.innerHTML = html;
   }
 
   function clearData() {
@@ -159,6 +183,7 @@
       data = [];
       saveData();
       renderList();
+      renderTable();
     }
   }
 </script>
