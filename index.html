@@ -5,7 +5,6 @@
   <title>Corn Harvest App</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <!-- PWA requirements -->
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#2e7d32">
   <link rel="icon" href="icon-192.png" type="image/png">
@@ -24,9 +23,13 @@
     h2 { color: #2e7d32; }
     input, textarea { display: block; margin-bottom: 8px; padding: 8px; width: 95%; }
     textarea { min-height: 60px; }
-    button { margin: 5px 5px 5px 0; padding: 6px 10px; }
-    .danger { background: #e53935; color: white; border: none; }
+
+    button { margin: 5px 5px 5px 0; padding: 10px 14px; border: none; border-radius: 5px; cursor: pointer; }
+    .primary { background: #2e7d32; color: white; font-size: 18px; font-weight: bold; padding: 14px 20px; }
+    .danger { background: #e53935; color: white; }
+    .secondary { background: #1976d2; color: white; }
     .entry-buttons { margin-left: 10px; }
+
     ul { padding-left: 0; list-style: none; }
     li { margin: 8px 0; padding: 8px; background: #f2f2f2; border-radius: 5px; }
   </style>
@@ -40,17 +43,17 @@
   <input id="ears" type="number" placeholder="Number of Ears">
   <textarea id="notes" placeholder="Notes / Comments"></textarea>
 
-  <button onclick="addOrUpdateEntry()">Add Plot Data</button>
-  <button onclick="exportExcel()">Export to Excel</button>
-  <button onclick="sendEmail()">Send via Email</button>
-  <button onclick="clearData()" class="danger">Clear All Data</button>
+  <button class="primary" onclick="addOrUpdateEntry()">➕ Add Plot Data</button>
+  <button class="secondary" onclick="exportExcel()">⬇️ Export to Excel</button>
+  <button class="secondary" onclick="sendEmail()">📧 Send via Email</button>
+  <button class="danger" onclick="clearData()">🗑️ Clear All Data</button>
 
   <h3>Entries:</h3>
   <ul id="entryList"></ul>
 
 <script>
   let data = JSON.parse(localStorage.getItem("harvestData")) || [];
-  let editIndex = -1; // -1 means adding new entry
+  let editIndex = -1; 
   renderList();
 
   function addOrUpdateEntry() {
@@ -68,10 +71,10 @@
     const entry = { project, field, plot, ears: parseInt(ears), notes };
 
     if (editIndex >= 0) {
-      data[editIndex] = entry; // Update existing entry
+      data[editIndex] = entry; 
       editIndex = -1;
     } else {
-      data.push(entry); // Add new entry
+      data.push(entry); 
     }
 
     saveData();
@@ -88,8 +91,8 @@
         <strong>${item.project} | ${item.field} | Plot ${item.plot} | Ears: ${item.ears}</strong><br>
         Notes: ${item.notes || '-'}
         <div class="entry-buttons">
-          <button onclick="editEntry(${i})">Edit</button>
-          <button onclick="deleteEntry(${i})" class="danger">Delete</button>
+          <button onclick="editEntry(${i})">✏️ Edit</button>
+          <button class="danger" onclick="deleteEntry(${i})">🗑️ Delete</button>
         </div>
       `;
       list.appendChild(li);
@@ -124,7 +127,7 @@
     }
   }
 
-  function exportExcel() {
+  function exportExcel(filename = "harvest_data.xlsx") {
     if (data.length === 0) {
       alert("No data to export");
       return;
@@ -134,7 +137,7 @@
     XLSX.utils.book_append_sheet(wb, ws, "Harvest Data");
     const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" });
     const blob = new Blob([wbout], { type: "application/octet-stream" });
-    saveAs(blob, "harvest_data.xlsx");
+    saveAs(blob, filename);
   }
 
   function sendEmail() {
@@ -142,8 +145,12 @@
       alert("No data to send");
       return;
     }
+    // Step 1: Export Excel file
+    exportExcel();
+
+    // Step 2: Open email draft (user manually attaches file)
     const subject = encodeURIComponent("Harvest Data Export");
-    const body = encodeURIComponent("Please find attached the harvest_data.xlsx file exported from the app.");
+    const body = encodeURIComponent("The Excel file 'harvest_data.xlsx' has been saved. Please attach it to this email.");
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
   }
 
