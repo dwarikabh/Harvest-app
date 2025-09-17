@@ -33,11 +33,19 @@
     ul { padding-left: 0; list-style: none; }
     li { margin: 8px 0; padding: 8px; background: #f2f2f2; border-radius: 5px; }
 
-    /* Table view */
-    #tableView { margin-top: 20px; display: none; overflow-x: auto; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { border: 1px solid #999; padding: 8px; text-align: left; }
+    /* Full-screen overlay for table */
+    #tableOverlay {
+      position: fixed; top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: white; z-index: 9999;
+      display: none; overflow: auto;
+      padding: 20px;
+    }
+    #tableOverlay h3 { color: #2e7d32; margin-top: 0; }
+    table { border-collapse: collapse; width: 100%; font-size: 18px; }
+    th, td { border: 1px solid #999; padding: 10px; text-align: left; }
     th { background: #2e7d32; color: white; }
+    #closeTable { background: #e53935; color: white; font-size: 18px; margin-bottom: 15px; padding: 12px 18px; }
   </style>
 </head>
 <body>
@@ -46,46 +54,62 @@
   <input id="project" placeholder="Project Name">
   <input id="field" placeholder="Field Name">
   <input id="plot" placeholder="Plot Number">
+  <input id="plants" type="number" placeholder="Number of Plants">
   <input id="ears" type="number" placeholder="Number of Ears">
   <textarea id="notes" placeholder="Notes / Comments"></textarea>
 
   <button class="primary" onclick="addOrUpdateEntry()">➕ Add Plot Data</button>
   <button class="secondary" onclick="exportExcel()">⬇️ Export to Excel</button>
-  <button class="secondary" onclick="toggleTableView()">📊 View Table</button>
+  <button class="secondary" onclick="openTable()">📊 View Table</button>
   <button class="danger" onclick="clearData()">🗑️ Clear All Data</button>
 
   <h3>Entries:</h3>
   <ul id="entryList"></ul>
 
-  <div id="tableView">
-    <h3>Data Table</h3>
+  <!-- Full-screen Table Overlay -->
+  <div id="tableOverlay">
+    <button id="closeTable" onclick="closeTable()">✖ Close Table</button>
+    <h3>Data Table (Screenshot Friendly)</h3>
     <table id="dataTable"></table>
   </div>
 
 <script>
   let data = JSON.parse(localStorage.getItem("harvestData")) || [];
-  let editIndex = -1; 
+  let editIndex = -1;
   renderList();
+
+  function todayDate() {
+    const d = new Date();
+    return d.toISOString().split("T")[0]; // YYYY-MM-DD
+  }
 
   function addOrUpdateEntry() {
     const project = document.getElementById("project").value.trim();
     const field = document.getElementById("field").value.trim();
     const plot = document.getElementById("plot").value.trim();
+    const plants = document.getElementById("plants").value.trim();
     const ears = document.getElementById("ears").value.trim();
     const notes = document.getElementById("notes").value.trim();
 
-    if (!project || !field || !plot || !ears) {
-      alert("Please fill in project, field, plot, and ears");
+    if (!project || !field || !plot || !plants || !ears) {
+      alert("Please fill in project, field, plot, plants, and ears");
       return;
     }
 
-    const entry = { project, field, plot, ears: parseInt(ears), notes };
+    const entry = {
+      project,
+      field: field + " (" + todayDate() + ")",  // add today's date
+      plot,
+      plants: parseInt(plants),
+      ears: parseInt(ears),
+      notes
+    };
 
     if (editIndex >= 0) {
-      data[editIndex] = entry; 
+      data[editIndex] = entry;
       editIndex = -1;
     } else {
-      data.push(entry); 
+      data.push(entry);
     }
 
     saveData();
@@ -100,7 +124,7 @@
     data.forEach((item, i) => {
       const li = document.createElement("li");
       li.innerHTML = `
-        <strong>${item.project} | ${item.field} | Plot ${item.plot} | Ears: ${item.ears}</strong><br>
+        <strong>${item.project} | ${item.field} | Plot ${item.plot} | Plants: ${item.plants} | Ears: ${item.ears}</strong><br>
         Notes: ${item.notes || '-'}
         <div class="entry-buttons">
           <button onclick="editEntry(${i})">✏️ Edit</button>
@@ -117,6 +141,7 @@
 
   function clearInputs() {
     document.getElementById("plot").value = "";
+    document.getElementById("plants").value = "";
     document.getElementById("ears").value = "";
     document.getElementById("notes").value = "";
   }
@@ -124,8 +149,10 @@
   function editEntry(index) {
     const item = data[index];
     document.getElementById("project").value = item.project;
-    document.getElementById("field").value = item.field;
+    // remove date from field when editing
+    document.getElementById("field").value = item.field.replace(/\s*\(.*?\)$/, "");
     document.getElementById("plot").value = item.plot;
+    document.getElementById("plants").value = item.plants;
     document.getElementById("ears").value = item.ears;
     document.getElementById("notes").value = item.notes;
     editIndex = index;
@@ -153,10 +180,13 @@
     saveAs(blob, filename);
   }
 
-  function toggleTableView() {
-    const div = document.getElementById("tableView");
-    div.style.display = div.style.display === "none" ? "block" : "none";
+  function openTable() {
+    document.getElementById("tableOverlay").style.display = "block";
     renderTable();
+  }
+
+  function closeTable() {
+    document.getElementById("tableOverlay").style.display = "none";
   }
 
   function renderTable() {
@@ -165,12 +195,13 @@
       table.innerHTML = "<tr><td>No data available</td></tr>";
       return;
     }
-    let html = "<tr><th>Project</th><th>Field</th><th>Plot</th><th>Ears</th><th>Notes</th></tr>";
+    let html = "<tr><th>Project</th><th>Field (Date)</th><th>Plot</th><th>Plants</th><th>Ears</th><th>Notes</th></tr>";
     data.forEach(item => {
       html += `<tr>
         <td>${item.project}</td>
         <td>${item.field}</td>
         <td>${item.plot}</td>
+        <td>${item.plants}</td>
         <td>${item.ears}</td>
         <td>${item.notes || '-'}</td>
       </tr>`;
